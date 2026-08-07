@@ -9,6 +9,7 @@ Live music streaming platform for U.S. clubs — viewer front-end and venue stre
 - Tailwind CSS v4
 - Better Auth (Google / X)
 - Nitro → Vercel adapter
+- hls.js for adaptive live playback
 
 ## Scripts
 
@@ -38,3 +39,11 @@ Without `DATABASE_URL`, the app falls back to embedded PGLite (fine for demos; d
 
 - **Watch**: live shows, schedule, venues, chat, All-Access Pass
 - **Manage**: go-live, streams, analytics, PRO/SoundExchange royalty logs
+
+## Test live stream (RTMP → HLS)
+
+1. Open the featured show on the home page (opens `/watch/:id`).
+2. In OBS: Server `rtmp://ingest.musicvenuelive.com/live`, Stream key from **Venue console → Go live**.
+3. After your transcoder outputs HLS, paste the `.m3u8` URL into **Live source test** on the watch page and click **Load in player**.
+
+Browsers play HLS, not raw RTMP. The player uses `hls.js` for adaptive playback.
