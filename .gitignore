@@ -1,0 +1,15 @@
+node_modules
+.DS_Store
+dist
+.output
+.nitro
+.vercel
+.wrangler
+.env
+.env.*
+!.env.example
+*.log
+/tmp
+screenshots
+.tanstack
+routeTree.gen.ts.bak
