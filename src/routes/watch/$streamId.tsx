@@ -117,10 +117,10 @@ function WatchPage() {
                     </Badge>
                   </h2>
                   <p className="text-xs text-fg-muted mt-1 leading-relaxed">
-                    Browsers play <strong className="font-medium text-fg-muted">HLS</strong>, not
-                    raw RTMP. Point OBS at an RTMP ingest (local MediaMTX or a cloud provider),
-                    then paste the transcoder's <code className="text-[11px] text-fg">.m3u8</code>{" "}
-                    URL below.
+                    Browsers play <strong className="font-medium text-fg-muted">HLS</strong> (.m3u8),
+                    not raw RTMP. This site is <strong className="text-fg-muted">HTTPS</strong>, so
+                    plain <code className="text-[11px]">http://127.0.0.1</code> is blocked — use a
+                    free HTTPS tunnel (below) or a cloud HLS URL.
                   </p>
                 </div>
               </div>
@@ -129,7 +129,7 @@ function WatchPage() {
                 <Input
                   value={draftSrc}
                   onChange={(e) => setDraftSrc(e.target.value)}
-                  placeholder="http://127.0.0.1:8888/live/test/index.m3u8"
+                  placeholder="https://….trycloudflare.com/live/test/index.m3u8"
                   className="font-mono text-xs"
                 />
                 <Button type="button" onClick={applySource}>
@@ -140,10 +140,30 @@ function WatchPage() {
                 </Button>
               </div>
 
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const demo =
+                      "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8";
+                    setDraftSrc(demo);
+                    setActiveSrc(demo);
+                    localStorage.setItem(STORAGE_KEY, demo);
+                    toast.success("Loaded public demo HLS", {
+                      description: "Confirms the player works — then swap in your tunnel URL.",
+                    });
+                  }}
+                >
+                  Try public demo HLS
+                </Button>
+              </div>
+
               <div className="mt-3 grid gap-2 sm:grid-cols-2 text-xs text-fg-subtle">
                 <div className="rounded-lg border border-border bg-bg-elevated px-3 py-2">
                   <p className="text-[10px] uppercase tracking-wider text-fg-subtle mb-1 flex items-center gap-1">
-                    <Radio className="size-3" /> OBS settings (local MediaMTX)
+                    <Radio className="size-3" /> OBS + MediaMTX (local)
                   </p>
                   <p className="text-[11px] text-fg-muted">
                     Service: <span className="text-fg">Custom…</span>
@@ -154,9 +174,21 @@ function WatchPage() {
                   <p className="text-[11px] text-fg-muted">
                     Stream key: <code className="text-fg">test</code>
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed">
-                    Then paste{" "}
-                    <code className="text-fg">http://127.0.0.1:8888/live/test/index.m3u8</code>
+                  <p className="mt-2 text-[11px] leading-relaxed text-fg-muted">
+                    <span className="text-fg font-medium">HTTPS tunnel (required for this site):</span>{" "}
+                    install{" "}
+                    <a
+                      className="text-fg underline underline-offset-2"
+                      href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      cloudflared
+                    </a>
+                    , then run{" "}
+                    <code className="text-fg">cloudflared tunnel --url http://127.0.0.1:8888</code>
+                    . Paste the printed{" "}
+                    <code className="text-fg">https://….trycloudflare.com/live/test/index.m3u8</code>
                   </p>
                 </div>
                 <div className="rounded-lg border border-border bg-bg-elevated px-3 py-2">
@@ -166,7 +198,8 @@ function WatchPage() {
                   <p className="text-[11px] text-fg">
                     {signal === "live" && "Receiving feed"}
                     {signal === "connecting" && "Connecting…"}
-                    {signal === "error" && "No signal — check HLS URL / CORS"}
+                    {signal === "error" &&
+                      "No signal — need https:// HLS (not http://127.0.0.1 on this site)"}
                     {signal === "idle" && "Demo loop (no custom source)"}
                     {activeSrc ? (
                       <span className="block mt-0.5 text-fg-subtle truncate" title={activeSrc}>
@@ -183,7 +216,7 @@ function WatchPage() {
                 </summary>
                 <ol className="mt-2 list-decimal pl-4 space-y-1.5 leading-relaxed">
                   <li>
-                    Install{" "}
+                    Keep{" "}
                     <a
                       className="text-fg underline underline-offset-2"
                       href="https://github.com/bluenviron/mediamtx/releases"
@@ -192,24 +225,35 @@ function WatchPage() {
                     >
                       MediaMTX
                     </a>{" "}
-                    on your computer and run it (defaults enable RTMP + HLS).
+                    running (RTMP :1935, HLS :8888).
                   </li>
                   <li>
-                    In OBS → Settings → Stream: Service <strong>Custom</strong>, Server{" "}
+                    OBS → Settings → Stream: Service <strong>Custom</strong>, Server{" "}
                     <code className="text-fg">rtmp://127.0.0.1/live</code>, Stream Key{" "}
                     <code className="text-fg">test</code>. Start Streaming.
                   </li>
                   <li>
-                    Confirm HLS works in a browser tab:{" "}
-                    <code className="text-fg">http://127.0.0.1:8888/live/test/index.m3u8</code>
+                    Confirm local HLS in a new browser tab:{" "}
+                    <code className="text-fg">http://127.0.0.1:8888/live/test/index.m3u8</code>{" "}
+                    (should download/show playlist text).
                   </li>
                   <li>
-                    Paste that URL above and click <strong>Load in player</strong>. Unmute the
-                    player if needed.
+                    Open a second terminal and run:{" "}
+                    <code className="text-fg">
+                      cloudflared tunnel --url http://127.0.0.1:8888
+                    </code>
+                    . Copy the <code className="text-fg">https://….trycloudflare.com</code> URL.
                   </li>
                   <li>
-                    Cloud option: use Cloudflare Stream / Mux RTMP input, copy their playback HLS
-                    URL, and paste it the same way.
+                    Paste{" "}
+                    <code className="text-fg">
+                      https://YOUR-SUBDOMAIN.trycloudflare.com/live/test/index.m3u8
+                    </code>{" "}
+                    above → <strong>Load in player</strong>.
+                  </li>
+                  <li>
+                    Or skip the tunnel: use Cloudflare Stream / Mux RTMP + their https playback
+                    URL.
                   </li>
                 </ol>
               </details>

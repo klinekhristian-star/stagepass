@@ -116,6 +116,59 @@ export function StreamPlayer({
     (async () => {
       try {
         if (useHls) {
+          // HTTPS page cannot load http://127.0.0.1 (mixed content) — fail clearly.
+          if (
+            typeof window !== "undefined" &&
+            window.location.protocol === "https:" &&
+            url.startsWith("http://")
+          ) {
+            report(
+              "error",
+              "Blocked: site is HTTPS, stream is HTTP. Use an https:// HLS URL (cloudflared tunnel) or a cloud provider.",
+            );
+            return;
+          }
+
+          const Hls = (await import("hls.js")).default;
+          if (cancelled) return;
+
+          // Prefer hls.js (Chrome/Edge). Native only as last resort (Safari).
+          if (Hls.isSupported()) {
+            const hls = new Hls({
+              enableWorker: true,
+              lowLatencyMode: true,
+              backBufferLength: 30,
+              xhrSetup: (xhr) => {
+                // Helpful when MediaMTX is local; harmless elsewhere.
+                try {
+                  xhr.withCredentials = false;
+                } catch {
+                  /* ignore */
+                }
+              },
+            });
+            hlsRef.current = hls;
+            hls.loadSource(url);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
+              report("live", "HLS · adaptive");
+              startPlayback();
+            });
+            hls.on(Hls.Events.ERROR, (_e, data) => {
+              if (!data.fatal) return;
+              const detail =
+                data.type === Hls.ErrorTypes.NETWORK_ERROR
+                  ? "Network / CORS / stream offline"
+                  : data.type === Hls.ErrorTypes.MEDIA_ERROR
+                    ? "Media decode error"
+                    : data.type || "HLS error";
+              report("error", detail);
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+              else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+            });
+            return;
+          }
+
           if (video.canPlayType("application/vnd.apple.mpegurl")) {
             video.src = url;
             video.addEventListener(
@@ -128,36 +181,13 @@ export function StreamPlayer({
             );
             video.addEventListener(
               "error",
-              () => report("error", "Native HLS failed"),
+              () => report("error", "Native HLS failed — check stream URL"),
               { once: true },
             );
             return;
           }
 
-          const Hls = (await import("hls.js")).default;
-          if (cancelled) return;
-          if (!Hls.isSupported()) {
-            report("error", "HLS not supported in this browser");
-            return;
-          }
-          const hls = new Hls({
-            enableWorker: true,
-            lowLatencyMode: true,
-            backBufferLength: 30,
-          });
-          hlsRef.current = hls;
-          hls.loadSource(url);
-          hls.attachMedia(video);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            report("live", "HLS · adaptive");
-            startPlayback();
-          });
-          hls.on(Hls.Events.ERROR, (_e, data) => {
-            if (!data.fatal) return;
-            report("error", data.type || "HLS error");
-            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
-            else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
-          });
+          report("error", "HLS not supported in this browser");
         } else {
           video.src = url;
           video.loop = !resolvedUrl;
