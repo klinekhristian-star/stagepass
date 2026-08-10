@@ -51,6 +51,8 @@ export type Show = {
   chatEnabled: boolean;
   setlist?: string[];
   durationSec?: number;
+  /** Optional HLS/MP4 playback URL after RTMP/SRT → transcoder. */
+  playbackUrl?: string;
 };
 
 export type ChatMessage = {

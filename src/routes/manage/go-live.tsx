@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Copy, Radio } from "lucide-react";
 import { ManageShell } from "@/components/layout/manage-shell";
 import { Button } from "@/components/ui/button";
@@ -154,11 +154,13 @@ function GoLivePage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Ingest endpoints</CardTitle>
-              <CardDescription>Paste into OBS, Wirecast, or hardware encoders.</CardDescription>
+              <CardDescription>
+                Paste into OBS → Settings → Stream (Service: Custom).
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div>
-                <p className="text-xs text-fg-subtle mb-1">RTMP URL</p>
+                <p className="text-xs text-fg-subtle mb-1">RTMP URL (platform)</p>
                 <code className="block rounded-lg bg-bg-elevated border border-border px-3 py-2 text-xs break-all text-fg-muted">
                   rtmp://ingest.musicvenuelive.com/live
                 </code>
@@ -183,9 +185,32 @@ function GoLivePage() {
                   )}
                 </div>
               </div>
+              <div className="rounded-lg border border-border bg-bg-elevated px-3 py-2.5 space-y-1.5">
+                <p className="text-xs font-medium text-fg">Test locally with OBS (recommended)</p>
+                <p className="text-[11px] text-fg-muted leading-relaxed">
+                  Run{" "}
+                  <a
+                    className="text-fg underline underline-offset-2"
+                    href="https://github.com/bluenviron/mediamtx/releases"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    MediaMTX
+                  </a>{" "}
+                  on your machine, then in OBS use Server{" "}
+                  <code className="text-fg">rtmp://127.0.0.1/live</code> and Stream Key{" "}
+                  <code className="text-fg">test</code>. Open any live show player and paste HLS{" "}
+                  <code className="text-fg">http://127.0.0.1:8888/live/test/index.m3u8</code>.
+                </p>
+                <Button asChild size="sm" variant="secondary" className="mt-1">
+                  <Link to="/watch/$streamId" params={{ streamId: "s-live-1" }}>
+                    Open player to paste HLS
+                  </Link>
+                </Button>
+              </div>
               <p className="text-xs text-fg-subtle leading-relaxed">
                 Recommended: 4500–6000 kbps video, AAC 160 kbps audio, keyframe every 2s.
-                Upload bandwidth 5–10 Mbps dedicated.
+                Upload bandwidth 5–10 Mbps dedicated. Browsers play HLS, not raw RTMP.
               </p>
             </CardContent>
           </Card>

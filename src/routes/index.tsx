@@ -68,12 +68,21 @@ function HomePage() {
               All-Access for ad-free HD.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg">
-                <Link to="/live">
-                  Watch live
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
+              {featured ? (
+                <Button asChild size="lg">
+                  <Link to="/watch/$streamId" params={{ streamId: featured.id }}>
+                    Watch live
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              ) : (
+                <Button asChild size="lg">
+                  <Link to="/live">
+                    Watch live
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              )}
               <Button asChild size="lg" variant="secondary">
                 <Link to="/manage">Venue console</Link>
               </Button>
