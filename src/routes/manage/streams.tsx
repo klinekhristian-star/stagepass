@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Copy, Radio, Square } from "lucide-react";
+import { Cable, Copy, ExternalLink, Radio, Square } from "lucide-react";
 import { ManageShell } from "@/components/layout/manage-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,12 +29,20 @@ function ManageStreamsPage() {
       title="Streams"
       description="All live, scheduled, and ended broadcasts across partner venues."
       actions={
-        <Button asChild>
-          <Link to="/manage/go-live">
-            <Radio className="size-4" />
-            Go live
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="secondary">
+            <Link to="/manage/encoder">
+              <Cable className="size-4" />
+              Encoder
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link to="/manage/go-live">
+              <Radio className="size-4" />
+              Go live
+            </Link>
+          </Button>
+        </div>
       }
     >
       <Toaster theme="dark" position="bottom-right" />
@@ -45,8 +53,8 @@ function ManageStreamsPage() {
               <th className="px-4 py-3 font-medium">Stream</th>
               <th className="px-4 py-3 font-medium">Venue</th>
               <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Playback</th>
               <th className="px-4 py-3 font-medium">Viewers</th>
-              <th className="px-4 py-3 font-medium">Bitrate</th>
               <th className="px-4 py-3 font-medium">Start</th>
               <th className="px-4 py-3 font-medium text-right">Actions</th>
             </tr>
@@ -54,6 +62,7 @@ function ManageStreamsPage() {
           <tbody className="divide-y divide-border">
             {streams.map((stream) => {
               const venue = getVenue(stream.venueId);
+              const watchId = stream.showId ?? `s-${stream.id}`;
               return (
                 <tr key={stream.id} className="bg-card hover:bg-bg-elevated/50">
                   <td className="px-4 py-3">
@@ -67,13 +76,17 @@ function ManageStreamsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3">{statusBadge(stream.status)}</td>
-                  <td className="px-4 py-3 tabular text-fg-muted">
-                    {stream.status === "live" ? formatViewers(stream.viewers) : "—"}
+                  <td className="px-4 py-3">
+                    {stream.playbackUrl ? (
+                      <Badge variant="default" className="font-normal">
+                        HLS set
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-fg-subtle">Not configured</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 tabular text-fg-muted">
-                    {stream.status === "live"
-                      ? `${(stream.bitrate / 1000).toFixed(1)} Mbps`
-                      : "—"}
+                    {stream.status === "live" ? formatViewers(stream.viewers) : "—"}
                   </td>
                   <td className="px-4 py-3 text-fg-muted whitespace-nowrap">
                     <span className="block text-xs">{formatDate(stream.startsAt)}</span>
@@ -81,6 +94,18 @@ function ManageStreamsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1.5">
+                      <Button asChild size="icon-sm" variant="ghost" title="Encoder setup">
+                        <Link to="/manage/encoder">
+                          <Cable className="size-3.5" />
+                        </Link>
+                      </Button>
+                      {stream.status === "live" && (
+                        <Button asChild size="icon-sm" variant="ghost" title="Audience player">
+                          <Link to="/watch/$streamId" params={{ streamId: watchId }}>
+                            <ExternalLink className="size-3.5" />
+                          </Link>
+                        </Button>
+                      )}
                       <Button
                         size="icon-sm"
                         variant="ghost"

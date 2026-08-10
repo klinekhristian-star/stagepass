@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
   CalendarClock,
+  Cable,
   LayoutDashboard,
   ListMusic,
   Radio,
@@ -21,6 +22,7 @@ const LINKS: Array<{
   { to: "/manage", label: "Overview", icon: LayoutDashboard, exact: true },
   { to: "/manage/streams", label: "Streams", icon: Video },
   { to: "/manage/go-live", label: "Go live", icon: Radio },
+  { to: "/manage/encoder", label: "Encoder", icon: Cable },
   { to: "/manage/schedule", label: "Schedule", icon: CalendarClock },
   { to: "/manage/analytics", label: "Analytics", icon: Activity },
   { to: "/manage/royalties", label: "Royalties", icon: ListMusic },

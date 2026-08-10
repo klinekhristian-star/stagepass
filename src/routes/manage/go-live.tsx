@@ -186,26 +186,14 @@ function GoLivePage() {
                 </div>
               </div>
               <div className="rounded-lg border border-border bg-bg-elevated px-3 py-2.5 space-y-1.5">
-                <p className="text-xs font-medium text-fg">Test locally with OBS (recommended)</p>
+                <p className="text-xs font-medium text-fg">Wire OBS for the audience</p>
                 <p className="text-[11px] text-fg-muted leading-relaxed">
-                  Run{" "}
-                  <a
-                    className="text-fg underline underline-offset-2"
-                    href="https://github.com/bluenviron/mediamtx/releases"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    MediaMTX
-                  </a>{" "}
-                  on your machine, then in OBS use Server{" "}
-                  <code className="text-fg">rtmp://127.0.0.1/live</code> and Stream Key{" "}
-                  <code className="text-fg">test</code>. Open any live show player and paste HLS{" "}
-                  <code className="text-fg">http://127.0.0.1:8888/live/test/index.m3u8</code>.
+                  After you go live, open <strong className="text-fg-muted">Encoder</strong> to set
+                  RTMP settings and the HLS playback URL. Fans only see the clean watch page —
+                  never keys or stream URLs.
                 </p>
                 <Button asChild size="sm" variant="secondary" className="mt-1">
-                  <Link to="/watch/$streamId" params={{ streamId: "s-live-1" }}>
-                    Open player to paste HLS
-                  </Link>
+                  <Link to="/manage/encoder">Open encoder setup</Link>
                 </Button>
               </div>
               <p className="text-xs text-fg-subtle leading-relaxed">

@@ -16,6 +16,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as ManageIndexRouteImport } from './routes/manage/index'
 import { Route as ManageAnalyticsRouteImport } from './routes/manage/analytics'
+import { Route as ManageEncoderRouteImport } from './routes/manage/encoder'
 import { Route as ManageGoLiveRouteImport } from './routes/manage/go-live'
 import { Route as ManageRoyaltiesRouteImport } from './routes/manage/royalties'
 import { Route as ManageScheduleRouteImport } from './routes/manage/schedule'
@@ -59,6 +60,11 @@ const ManageIndexRoute = ManageIndexRouteImport.update({
 const ManageAnalyticsRoute = ManageAnalyticsRouteImport.update({
   id: '/manage/analytics',
   path: '/manage/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManageEncoderRoute = ManageEncoderRouteImport.update({
+  id: '/manage/encoder',
+  path: '/manage/encoder',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManageGoLiveRoute = ManageGoLiveRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/schedule': typeof ScheduleRoute
   '/manage/analytics': typeof ManageAnalyticsRoute
+  '/manage/encoder': typeof ManageEncoderRoute
   '/manage/go-live': typeof ManageGoLiveRoute
   '/manage/royalties': typeof ManageRoyaltiesRoute
   '/manage/schedule': typeof ManageScheduleRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/schedule': typeof ScheduleRoute
   '/manage/analytics': typeof ManageAnalyticsRoute
+  '/manage/encoder': typeof ManageEncoderRoute
   '/manage/go-live': typeof ManageGoLiveRoute
   '/manage/royalties': typeof ManageRoyaltiesRoute
   '/manage/schedule': typeof ManageScheduleRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/schedule': typeof ScheduleRoute
   '/manage/analytics': typeof ManageAnalyticsRoute
+  '/manage/encoder': typeof ManageEncoderRoute
   '/manage/go-live': typeof ManageGoLiveRoute
   '/manage/royalties': typeof ManageRoyaltiesRoute
   '/manage/schedule': typeof ManageScheduleRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/schedule'
     | '/manage/analytics'
+    | '/manage/encoder'
     | '/manage/go-live'
     | '/manage/royalties'
     | '/manage/schedule'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/schedule'
     | '/manage/analytics'
+    | '/manage/encoder'
     | '/manage/go-live'
     | '/manage/royalties'
     | '/manage/schedule'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/schedule'
     | '/manage/analytics'
+    | '/manage/encoder'
     | '/manage/go-live'
     | '/manage/royalties'
     | '/manage/schedule'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   ScheduleRoute: typeof ScheduleRoute
   ManageAnalyticsRoute: typeof ManageAnalyticsRoute
+  ManageEncoderRoute: typeof ManageEncoderRoute
   ManageGoLiveRoute: typeof ManageGoLiveRoute
   ManageRoyaltiesRoute: typeof ManageRoyaltiesRoute
   ManageScheduleRoute: typeof ManageScheduleRoute
@@ -287,6 +300,13 @@ declare module '@tanstack/react-router' {
       path: '/manage/analytics'
       fullPath: '/manage/analytics'
       preLoaderRoute: typeof ManageAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manage/encoder': {
+      id: '/manage/encoder'
+      path: '/manage/encoder'
+      fullPath: '/manage/encoder'
+      preLoaderRoute: typeof ManageEncoderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manage/go-live': {
@@ -362,6 +382,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   ScheduleRoute: ScheduleRoute,
   ManageAnalyticsRoute: ManageAnalyticsRoute,
+  ManageEncoderRoute: ManageEncoderRoute,
   ManageGoLiveRoute: ManageGoLiveRoute,
   ManageRoyaltiesRoute: ManageRoyaltiesRoute,
   ManageScheduleRoute: ManageScheduleRoute,

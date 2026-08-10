@@ -22,10 +22,64 @@ export type ManagedStream = {
   bitrate: number;
   quality: "720p" | "1080p";
   ingestKey: string;
+  /** Public watch page id (audience route /watch/$showId). */
+  showId?: string;
+  /** RTMP publish URL for OBS (venue encoder). */
+  rtmpUrl?: string;
+  /** HLS playback URL after transcoder / tunnel — what the audience player uses. */
+  playbackUrl?: string;
   chatEnabled: boolean;
   multiCam: boolean;
   notes: string;
 };
+
+const DEFAULT_RTMP = "rtmp://127.0.0.1/live";
+const PLAYBACK_STORAGE = "mvl-venue-playback";
+
+function loadPlaybackMap(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(PLAYBACK_STORAGE);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, string>;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePlaybackMap(map: Record<string, string>) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(PLAYBACK_STORAGE, JSON.stringify(map));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function hydrateManaged(streams: ManagedStream[]): ManagedStream[] {
+  const map = loadPlaybackMap();
+  return streams.map((m) => {
+    const saved = map[m.id];
+    return {
+      ...m,
+      rtmpUrl: m.rtmpUrl ?? DEFAULT_RTMP,
+      playbackUrl: saved || m.playbackUrl,
+    };
+  });
+}
+
+function hydrateShows(shows: Show[], streams: ManagedStream[]): Show[] {
+  return shows.map((show) => {
+    const linked = streams.find(
+      (m) => m.showId === show.id || m.title === show.title,
+    );
+    if (linked?.playbackUrl) {
+      return { ...show, playbackUrl: linked.playbackUrl };
+    }
+    return show;
+  });
+}
 
 type AppState = {
   isPremium: boolean;
@@ -70,6 +124,8 @@ const initialManaged: ManagedStream[] = [
     bitrate: 5800,
     quality: "1080p",
     ingestKey: makeIngestKey("stubbs_primary"),
+    showId: "s-live-1",
+    rtmpUrl: DEFAULT_RTMP,
     chatEnabled: true,
     multiCam: true,
     notes: "Primary encoder on stage left. Backup cellular bonded.",
@@ -86,6 +142,8 @@ const initialManaged: ManagedStream[] = [
     bitrate: 4200,
     quality: "1080p",
     ingestKey: makeIngestKey("bluenote_a"),
+    showId: "s-live-2",
+    rtmpUrl: DEFAULT_RTMP,
     chatEnabled: true,
     multiCam: false,
     notes: "Single cam front-of-house + soundboard feed.",
@@ -102,6 +160,8 @@ const initialManaged: ManagedStream[] = [
     bitrate: 0,
     quality: "1080p",
     ingestKey: makeIngestKey("bluebird_writers"),
+    showId: "s-sched-1",
+    rtmpUrl: DEFAULT_RTMP,
     chatEnabled: true,
     multiCam: false,
     notes: "Confirm setlist for PRO reporting by 4pm.",
@@ -112,7 +172,10 @@ export const useAppStore = create<AppState>()((set) => ({
   isPremium: false,
   followingVenues: ["v-stubbs", "v-bluebird"],
   followingBands: ["b-midnight-rails"],
-  shows: SHOWS.map((s) => ({ ...s })),
+  shows: hydrateShows(
+    SHOWS.map((s) => ({ ...s })),
+    hydrateManaged(initialManaged),
+  ),
   chatByShow: {
     "s-live-1": [...SEED_CHAT],
     "s-live-2": SEED_CHAT.slice(0, 4).map((m, i) => ({
@@ -125,7 +188,7 @@ export const useAppStore = create<AppState>()((set) => ({
       id: `h${i}`,
     })),
   },
-  managedStreams: initialManaged,
+  managedStreams: hydrateManaged(initialManaged),
   songReports: SONG_REPORTS,
   analytics: ANALYTICS_SERIES,
 
@@ -162,6 +225,7 @@ export const useAppStore = create<AppState>()((set) => ({
 
   goLiveNow: (input) => {
     const id = `m-${Date.now()}`;
+    const showId = `s-${id}`;
     const stream: ManagedStream = {
       ...input,
       id,
@@ -170,11 +234,14 @@ export const useAppStore = create<AppState>()((set) => ({
       peakViewers: 0,
       bitrate: input.quality === "1080p" ? 5500 : 3500,
       ingestKey: makeIngestKey(id),
+      showId,
+      rtmpUrl: input.rtmpUrl ?? DEFAULT_RTMP,
+      playbackUrl: input.playbackUrl,
     };
     stream.peakViewers = stream.viewers;
 
     const show: Show = {
-      id: `s-${id}`,
+      id: showId,
       venueId: input.venueId,
       bandId: "b-midnight-rails",
       title: input.title,
@@ -189,6 +256,7 @@ export const useAppStore = create<AppState>()((set) => ({
       quality: input.quality,
       chatEnabled: input.chatEnabled,
       durationSec: 0,
+      playbackUrl: input.playbackUrl,
     };
 
     set((s) => ({
@@ -232,9 +300,33 @@ export const useAppStore = create<AppState>()((set) => ({
   },
 
   updateManagedStream: (id, patch) =>
-    set((s) => ({
-      managedStreams: s.managedStreams.map((m) => (m.id === id ? { ...m, ...patch } : m)),
-    })),
+    set((s) => {
+      const managedStreams = s.managedStreams.map((m) =>
+        m.id === id ? { ...m, ...patch } : m,
+      );
+      const updated = managedStreams.find((m) => m.id === id);
+      if (updated && "playbackUrl" in patch) {
+        const map = loadPlaybackMap();
+        if (updated.playbackUrl) map[id] = updated.playbackUrl;
+        else delete map[id];
+        savePlaybackMap(map);
+      }
+      const shows = s.shows.map((show) => {
+        if (!updated) return show;
+        const linked =
+          (updated.showId && show.id === updated.showId) ||
+          show.title === updated.title;
+        if (!linked) return show;
+        return {
+          ...show,
+          playbackUrl:
+            patch.playbackUrl !== undefined
+              ? patch.playbackUrl || undefined
+              : show.playbackUrl,
+        };
+      });
+      return { managedStreams, shows };
+    }),
 
   scheduleStream: (input) => {
     const id = `m-${Date.now()}`;
@@ -246,6 +338,7 @@ export const useAppStore = create<AppState>()((set) => ({
       peakViewers: 0,
       bitrate: 0,
       ingestKey: makeIngestKey(id),
+      rtmpUrl: input.rtmpUrl ?? DEFAULT_RTMP,
     };
     set((s) => ({ managedStreams: [stream, ...s.managedStreams] }));
     return id;
